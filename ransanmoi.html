@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Trò chơi Rắn Săn Mồi</title>
+  <style>
+    body {
+      background: #eee;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    canvas {
+      background: #000;
+      box-shadow: 0 0 10px #333;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game" width="400" height="400"></canvas>
+  <script>
+    // Lấy tham chiếu đến canvas và context vẽ 2D
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    // Kích thước của mỗi ô (grid)
+    const grid = 20;
+    // Bộ đếm frame để kiểm soát tốc độ cập nhật
+    let count = 0;
+
+    // Khởi tạo thông tin của rắn
+    let snake = {
+      x: 160,
+      y: 160,
+      dx: grid,   // di chuyển sang phải ban đầu
+      dy: 0,
+      cells: [],
+      maxCells: 4  // độ dài ban đầu của rắn
+    };
+
+    // Khởi tạo vị trí của quả táo
+    let apple = {
+      x: 320,
+      y: 320
+    };
+
+    // Hàm tạo số nguyên ngẫu nhiên trong khoảng [min, max)
+    function getRandomInt(min, max) {
+      return Math.floor(Math.random() * (max - min)) + min;
+    }
+
+    // Vòng lặp game chính
+    function loop() {
+      requestAnimationFrame(loop);
+
+      // Giới hạn tốc độ game (tăng số count để chậm hơn)
+      if (++count < 4) {
+        return;
+      }
+      count = 0;
+
+      // Xóa canvas
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Cập nhật vị trí của rắn
+      snake.x += snake.dx;
+      snake.y += snake.dy;
+
+      // Xử lý khi rắn ra khỏi khung canvas (vòng lại bên kia)
+      if (snake.x < 0) {
+        snake.x = canvas.width - grid;
+      } else if (snake.x >= canvas.width) {
+        snake.x = 0;
+      }
+      if (snake.y < 0) {
+        snake.y = canvas.height - grid;
+      } else if (snake.y >= canvas.height) {
+        snake.y = 0;
+      }
+
+      // Thêm vị trí mới của đầu rắn vào đầu mảng cells
+      snake.cells.unshift({ x: snake.x, y: snake.y });
+
+      // Giữ độ dài của rắn theo thuộc tính maxCells
+      if (snake.cells.length > snake.maxCells) {
+        snake.cells.pop();
+      }
+
+      // Vẽ quả táo
+      ctx.fillStyle = 'red';
+      ctx.fillRect(apple.x, apple.y, grid - 1, grid - 1);
+
+      // Vẽ rắn và kiểm tra va chạm
+      ctx.fillStyle = 'lime';
+      snake.cells.forEach((cell, index) => {
+        ctx.fillRect(cell.x, cell.y, grid - 1, grid - 1);
+
+        // Nếu đầu rắn ăn được táo
+        if (cell.x === apple.x && cell.y === apple.y) {
+          snake.maxCells++;
+          // Tạo táo mới tại vị trí ngẫu nhiên
+          apple.x = getRandomInt(0, canvas.width / grid) * grid;
+          apple.y = getRandomInt(0, canvas.height / grid) * grid;
+        }
+
+        // Kiểm tra va chạm với thân rắn (bỏ qua đầu)
+        for (let i = index + 1; i < snake.cells.length; i++) {
+          if (cell.x === snake.cells[i].x && cell.y === snake.cells[i].y) {
+            // Nếu va chạm, reset lại trò chơi
+            snake.x = 160;
+            snake.y = 160;
+            snake.cells = [];
+            snake.maxCells = 4;
+            snake.dx = grid;
+            snake.dy = 0;
+            apple.x = getRandomInt(0, canvas.width / grid) * grid;
+            apple.y = getRandomInt(0, canvas.height / grid) * grid;
+          }
+        }
+      });
+    }
+
+    // Lắng nghe sự kiện bàn phím để điều khiển rắn
+    document.addEventListener('keydown', function(e) {
+      // Tránh cho rắn đi ngược lại
+      if (e.which === 37 && snake.dx === 0) {
+        snake.dx = -grid;
+        snake.dy = 0;
+      } else if (e.which === 38 && snake.dy === 0) {
+        snake.dy = -grid;
+        snake.dx = 0;
+      } else if (e.which === 39 && snake.dx === 0) {
+        snake.dx = grid;
+        snake.dy = 0;
+      } else if (e.which === 40 && snake.dy === 0) {
+        snake.dy = grid;
+        snake.dx = 0;
+      }
+    });
+
+    // Bắt đầu vòng lặp game
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
