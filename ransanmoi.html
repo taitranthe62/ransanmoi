@@ -5,16 +5,19 @@
   <title>Trò chơi Rắn Săn Mồi</title>
   <style>
     body {
-      background: #eee;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       display: flex;
       justify-content: center;
       align-items: center;
       height: 100vh;
       margin: 0;
+      font-family: 'Arial', sans-serif;
     }
     canvas {
-      background: #000;
-      box-shadow: 0 0 10px #333;
+      background: linear-gradient(45deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.8), inset 0 0 20px rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
     }
   </style>
 </head>
@@ -51,6 +54,45 @@
       return Math.floor(Math.random() * (max - min)) + min;
     }
 
+    // Hàm vẽ hình chữ nhật bo góc (fallback cho trình duyệt cũ)
+    function roundRect(ctx, x, y, width, height, radius) {
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(x, y, width, height, radius);
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + width - radius, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+        ctx.lineTo(x + width, y + height - radius);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+        ctx.lineTo(x + radius, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+    }
+
+    // Hàm vẽ lưới nền
+    function drawGrid() {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.lineWidth = 1;
+      
+      for (let i = 0; i <= canvas.width; i += grid) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, canvas.height);
+        ctx.stroke();
+      }
+      
+      for (let i = 0; i <= canvas.height; i += grid) {
+        ctx.beginPath();
+        ctx.moveTo(0, i);
+        ctx.lineTo(canvas.width, i);
+        ctx.stroke();
+      }
+    }
+
     // Vòng lặp game chính
     function loop() {
       requestAnimationFrame(loop);
@@ -63,6 +105,9 @@
 
       // Xóa canvas
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      // Vẽ lưới nền
+      drawGrid();
 
       // Cập nhật vị trí của rắn
       snake.x += snake.dx;
@@ -88,14 +133,70 @@
         snake.cells.pop();
       }
 
-      // Vẽ quả táo
-      ctx.fillStyle = 'red';
-      ctx.fillRect(apple.x, apple.y, grid - 1, grid - 1);
+      // Vẽ quả táo với hiệu ứng gradient
+      const appleGradient = ctx.createRadialGradient(
+        apple.x + grid / 3, apple.y + grid / 3, 0,
+        apple.x + grid / 2, apple.y + grid / 2, grid / 2
+      );
+      appleGradient.addColorStop(0, '#ff6b6b');
+      appleGradient.addColorStop(0.7, '#ee5a24');
+      appleGradient.addColorStop(1, '#c44569');
+      
+      ctx.fillStyle = appleGradient;
+      ctx.beginPath();
+      roundRect(ctx, apple.x + 1, apple.y + 1, grid - 2, grid - 2, 6);
+      ctx.fill();
+      
+      // Thêm highlight cho táo
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+      ctx.beginPath();
+      ctx.ellipse(
+        apple.x + grid / 3, apple.y + grid / 3, 
+        grid / 6, grid / 8, 0, 0, 2 * Math.PI
+      );
+      ctx.fill();
+      
+      // Vẽ lá nhỏ cho táo
+      ctx.fillStyle = '#2ed573';
+      ctx.beginPath();
+      ctx.ellipse(
+        apple.x + grid / 2 + 2, apple.y + 2, 
+        3, 6, Math.PI / 4, 0, 2 * Math.PI
+      );
+      ctx.fill();
 
       // Vẽ rắn và kiểm tra va chạm
-      ctx.fillStyle = 'lime';
       snake.cells.forEach((cell, index) => {
-        ctx.fillRect(cell.x, cell.y, grid - 1, grid - 1);
+        // Tạo gradient cho từng segment của rắn
+        const gradient = ctx.createRadialGradient(
+          cell.x + grid / 2, cell.y + grid / 2, 0,
+          cell.x + grid / 2, cell.y + grid / 2, grid / 2
+        );
+        
+        if (index === 0) {
+          // Đầu rắn có màu sáng hơn
+          gradient.addColorStop(0, '#7fff00');
+          gradient.addColorStop(1, '#32cd32');
+        } else {
+          // Thân rắn có màu đậm dần
+          gradient.addColorStop(0, '#50c878');
+          gradient.addColorStop(1, '#228b22');
+        }
+        
+        ctx.fillStyle = gradient;
+        
+        // Vẽ segment với góc bo tròn
+        ctx.beginPath();
+        roundRect(ctx, cell.x + 1, cell.y + 1, grid - 2, grid - 2, 4);
+        ctx.fill();
+        
+        // Thêm highlight cho đầu rắn
+        if (index === 0) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+          ctx.beginPath();
+          roundRect(ctx, cell.x + 2, cell.y + 2, grid - 8, grid - 8, 2);
+          ctx.fill();
+        }
 
         // Nếu đầu rắn ăn được táo
         if (cell.x === apple.x && cell.y === apple.y) {
